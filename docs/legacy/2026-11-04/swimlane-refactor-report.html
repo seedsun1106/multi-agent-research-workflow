@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>三 Agent 协作 · 泳道图诊断与重构 V2</title>
+<style>
+  :root{
+    --ink:#23394F; --green:#2E6B4F; --red:#B4462F; --amber:#9A6B12;
+    --paper:#F5F2EA; --line:#DDE2E8; --mut:#6B7887; --bg:#FBFAF7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:56px 32px 96px}
+  header{border-bottom:3px solid var(--ink);padding-bottom:22px;margin-bottom:38px}
+  .kicker{font-size:12.5px;letter-spacing:.22em;color:var(--amber);font-weight:700;margin-bottom:12px}
+  h1{margin:0 0 12px;font-size:31px;line-height:1.35;letter-spacing:-.4px}
+  .lede{margin:0;color:#41505f;font-size:15.5px;max-width:900px}
+  .meta{margin-top:18px;font-size:12.5px;color:var(--mut)}
+  .meta span{margin-right:18px}
+  h2{font-size:19.5px;margin:52px 0 6px;padding-left:12px;border-left:5px solid var(--green)}
+  h2 .no{color:var(--amber);font-size:13px;font-weight:700;letter-spacing:.14em;display:block;margin-bottom:2px}
+  h3{font-size:15px;margin:26px 0 8px;color:#31465c}
+  p{margin:10px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:16px 0}
+  .bad{background:#FDF6F4;border-left:4px solid var(--red)}
+  .good{background:#F3F8F4;border-left:4px solid var(--green)}
+  .warn{background:#FDF9F0;border-left:4px solid var(--amber)}
+  ul,ol{margin:8px 0 8px 4px;padding-left:22px}
+  li{margin:6px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0 8px;font-size:13.5px;background:#fff;
+    border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th{background:#EEF1F5;text-align:left;font-weight:700;font-size:12.5px;color:#31465c;
+    padding:9px 11px;border-bottom:2px solid var(--line);white-space:nowrap}
+  td{padding:8px 11px;border-bottom:1px solid #EDF0F3;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#FAFBFC}
+  .code{font-family:Consolas,Monaco,monospace;font-size:12.5px;color:var(--amber);font-weight:700;white-space:nowrap}
+  .lane{white-space:nowrap;font-size:12.5px;color:#41505f}
+  .mut{color:var(--mut);font-size:12.5px}
+  .yes{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .diagram{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:18px 0}
+  .diagram svg{display:block;min-width:1080px;height:auto}
+  .cap{font-size:12.5px;color:var(--mut);margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+  pre{background:#20272F;color:#E8EDF3;padding:16px 18px;border-radius:9px;overflow-x:auto;
+    font-size:12.5px;line-height:1.65;font-family:Consolas,Monaco,monospace}
+  .pill{display:inline-block;background:#EEF1F5;border-radius:20px;padding:2px 11px;font-size:12px;
+    color:#41505f;margin:0 6px 6px 0}
+  .ck{list-style:none;padding-left:0}
+  .ck li{padding-left:26px;position:relative}
+  .ck li:before{content:"□";position:absolute;left:2px;color:var(--green);font-size:15px}
+  footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+  b,strong{color:#1c2c3d}
+</style>
+</head>
+<body><div style="position:relative;z-index:9999;padding:12px 18px;background:#fff4ce;border-bottom:2px solid #c9a227;color:#5b4300;font:600 14px/1.6 system-ui,sans-serif;text-align:center">历史方案（2026-11-04）：其中 Excel → JSON 为早期设想、未实际跑通；现行主链为 JSON 直驱。权威口径见仓库 STATUS.md。</div>
+<div class="wrap">
+
+<header>
+  <div class="kicker">流程图与泳道图诊断报告</div>
+  <h1>三 Agent 协作产出竞品分析：泳道图诊断与重构方案 V2</h1>
+  <p class="lede">原图《刀刀-任务全流程与规则整合走查 V1.0》把「任务主流程」和「规则演化体系」压在同一张画布上，导致主线被反复穿越、判断分支藏在线标签里。下面先指出 7 个具体病灶，再给一版按角色分道、按阶段分层的重构图与配套表格。</p>
+  <div class="meta">
+    <span>依据：原图 + 刀刀 V1.4 / 小峰 V1.0 / 老吴 V1.3 三份指令原文</span>
+    <span>泳道：4 条角色 + 1 条旁注</span>
+    <span>2026-11-04</span>
+  </div>
+</header>
+
+<h2><span class="no">PART 01</span>先定位：你的图为什么"看着乱"</h2>
+<p>不是画法问题，是<strong>信息架构</strong>问题。原图里同时并存六套编码（N 主流程 / FC 产出件 / P 拍板 / R 规则 / E 演化 / F 记录），并且把两条不同性质的链路叠在了一起。</p>
+
+<div class="card bad">
+<ol>
+  <li><b>两个体系挤一张画布。</b>「演化回路 | 主流程外侧 · 跨任务生效」（E2→E5）横向压在主流程上方，主流程每根线都要穿过它。它的定位其实是"环外"，却被画成了"另一条道"。</li>
+  <li><b>泳道顺序与流程方向拧着。</b>泳道 A（用户/种子）在最下、泳道 B（小峰）在最上、泳道 C（刀刀+老吴）夹在中间。可流程起于用户、终于用户拍板——用户泳道离主链最远，于是出现大量长竖线贯穿全图。</li>
+  <li><b>两个角色共用一条道。</b>泳道 C 同时装「刀刀 + 老吴」，但两人的交接（Excel → JSON、字段契约核对）恰恰是图里最需要说清的地方，合并后看不出"谁把什么交给谁"。</li>
+  <li><b>判断节点没做成菱形。</b>全图都是矩形，判断藏在连线标签里（越界 / A 清晰 / B 等澄清 / 通过 / 退回 / 第 3 次）。更要紧的是「越界」「锚定落空」「升级请求」这几条虚线<strong>没有落点</strong>，是悬空出口。</li>
+  <li><b>同一件事两个编号。</b>终检既是 N7，又牵出 R 系列规则；模板优化既是 E2–E5，又挂"问题清单"。读者必须边读边解码。</li>
+  <li><b>结束状态没命名。</b>「办结」「退回修正」「挂账」「收到公示交付件-确认」形状完全一样，看不出哪几个是终点。</li>
+  <li><b>记录类动作挂在主链上。</b>E1 错误/驳回记录、监视图刷新、模板优化统筹 直接插在主流程里，让主线看起来有 8 个分叉，实际它们只是旁挂动作。</li>
+</ol>
+</div>
+
+<h2><span class="no">PART 02</span>重构原则：三条规矩</h2>
+<div class="grid2">
+  <div class="card good">
+    <h3 style="margin-top:0">① 泳道按"谁在做事"排，按流程顺序自上而下</h3>
+    <p style="margin:0">① 种子（用户·拍板）→ ② 小峰（调度·质检）→ ③ 刀刀（内容）→ ④ 老吴（实现）。起点角色在最上，终点角色回到最上，纵向主线不打折。</p>
+  </div>
+  <div class="card good">
+    <h3 style="margin-top:0">② 异常与演化，抽到"旁注栏"</h3>
+    <p style="margin:0">N5 异常处置、E1 驳回记录、E2–E5 规则演化移到最右侧虚线栏，只保留两个接口（触发 / 回写）。主流程不再被打断。</p>
+  </div>
+</div>
+<div class="card good">
+  <h3 style="margin-top:0">③ 图上只留一套编码，其余进附表</h3>
+  <p style="margin:0">画布上只保留 <b class="code">N 系列</b>（主流程步号）与 <b class="code">FC 系列</b>（交接物）。P 拍板 / R 规则 / E 演化 / F 记录 全部收进文末附表，图面从"解码"变成"读流程"。</p>
+</div>
+
+<h2><span class="no">PART 03</span>重构后的泳道图（V2）</h2>
+<div class="diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1850 1400" width="100%" preserveAspectRatio="xMidYMin meet" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#3d4a5c"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6a2f"/></marker>
+</defs>
+<rect x="0" y="0" width="1850" height="1400" fill="#ffffff"/>
+<rect x="90" y="112" width="380" height="1300" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="280.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">① 种子 · 用户（拍板）</text>
+<rect x="470" y="112" width="380" height="1300" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="660.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">② 小峰 · 群管家（调度 / 质检）</text>
+<rect x="850" y="112" width="380" height="1300" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="1040.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">③ 刀刀 · 竞品分析师（内容）</text>
+<rect x="1230" y="112" width="380" height="1300" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="1420.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">④ 老吴 · 全栈开发（实现）</text>
+<rect x="1620" y="112" width="190" height="1300" fill="#FDF7EE" stroke="#dde4ee"/>
+<text x="1715.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">旁注 · 异常与规则</text>
+<line x1="76" y1="126" x2="76" y2="194" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="160.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 160.0)">① 接入</text>
+<line x1="76" y1="231" x2="76" y2="509" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="370.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 370.0)">② 路由</text>
+<line x1="76" y1="546" x2="76" y2="929" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="737.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 737.5)">③ 分析</text>
+<line x1="76" y1="966" x2="76" y2="1034" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1000.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1000.0)">④ 拍板</text>
+<line x1="76" y1="1071" x2="76" y2="1139" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1105.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1105.0)">⑤ 实现</text>
+<line x1="76" y1="1176" x2="76" y2="1349" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1262.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1262.5)">⑥ 落库与交付</text>
+<rect x="160.0" y="136.0" width="240.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280" y="164.5" font-size="13" fill="#1f2b3a" text-anchor="middle">N1 提出需求 / 指令</text>
+<rect x="175.0" y="346.0" width="210.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280" y="362" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">澄清回复</text>
+<text x="280" y="383" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（补充信息）</text>
+<rect x="175.0" y="556.0" width="210.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280" y="572" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">选择品类</text>
+<text x="280" y="593" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（凭锚定卡）</text>
+<rect x="160.0" y="976.0" width="240.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280" y="1004.5" font-size="13" fill="#1f2b3a" text-anchor="middle">拍板：批准 / 退回 / 待裁</text>
+<rect x="195.0" y="1081.0" width="170.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280" y="1097" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">P4 挂账</text>
+<text x="280" y="1118" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（暂停 · 结束）</text>
+<rect x="170.0" y="1291.0" width="220.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="280" y="1307" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">确认公示交付件</text>
+<text x="280" y="1328" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（结束）</text>
+<polygon points="660,232.0 746.0,265 660,298.0 574.0,265" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="660" y="269.5" font-size="13" fill="#1f2b3a" text-anchor="middle">是工作任务吗？</text>
+<rect x="585.0" y="136.0" width="150.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="660" y="152" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">直接回应</text>
+<text x="660" y="173" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（结束）</text>
+<rect x="480.0" y="346.0" width="180.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="570" y="362" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">预检三段</text>
+<text x="570" y="383" font-size="11.5" fill="#5d6b7d" text-anchor="middle">复述 / 澄清 / 越界拦截</text>
+<polygon points="750,337.0 832.0,370 750,403.0 668.0,370" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="750" y="374.5" font-size="13" fill="#1f2b3a" text-anchor="middle">需求清晰吗？</text>
+<rect x="535.0" y="451.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660" y="467" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">派单 FC-1</text>
+<text x="660" y="488" font-size="11.5" fill="#5d6b7d" text-anchor="middle">对象 + 模板 + 要求</text>
+<rect x="480.0" y="871.0" width="180.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="570" y="887" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">交接核对 N6</text>
+<text x="570" y="908" font-size="11.5" fill="#5d6b7d" text-anchor="middle">FC-2 + 版本行</text>
+<polygon points="750,862.0 832.0,895 750,928.0 668.0,895" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="750" y="899.5" font-size="13" fill="#1f2b3a" text-anchor="middle">终检通过吗？</text>
+<rect x="535.0" y="1186.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660" y="1202" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">落库 N8</text>
+<text x="660" y="1223" font-size="11.5" fill="#5d6b7d" text-anchor="middle">INDEX + 台账 + 镜像</text>
+<rect x="915.0" y="556.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040" y="572" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">品类锚定</text>
+<text x="1040" y="593" font-size="11.5" fill="#5d6b7d" text-anchor="middle">目录→归档→锚定卡</text>
+<rect x="860.0" y="661.0" width="180.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="950" y="677" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">执行循环 N4</text>
+<text x="950" y="698" font-size="11.5" fill="#5d6b7d" text-anchor="middle">三级递进 + 检索</text>
+<rect x="915.0" y="766.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040" y="782" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">产出 FC-3</text>
+<text x="1040" y="803" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 八区块自检 R1</text>
+<rect x="940.0" y="871.0" width="200.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040" y="899.5" font-size="13" fill="#1f2b3a" text-anchor="middle">退回修正（≤2 次）</text>
+<rect x="1295.0" y="1081.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1420" y="1097" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">实现 + 转换</text>
+<text x="1420" y="1118" font-size="11.5" fill="#5d6b7d" text-anchor="middle">xlsx→JSON 契约核对</text>
+<rect x="1626.0" y="661.0" width="178.0" height="48.0" rx="6" fill="#FFF9EE" stroke="#C9A227" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1715" y="677" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">N5 异常处置</text>
+<text x="1715" y="698" font-size="11.5" fill="#5d6b7d" text-anchor="middle">熔断 / 升级 / 入档</text>
+<rect x="1626.0" y="871.0" width="178.0" height="48.0" rx="6" fill="#FFF9EE" stroke="#C9A227" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1715" y="887" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">E1 驳回记录</text>
+<text x="1715" y="908" font-size="11.5" fill="#5d6b7d" text-anchor="middle">F-xx + 复盘件</text>
+<rect x="1626.0" y="1081.0" width="178.0" height="48.0" rx="6" fill="#FFF9EE" stroke="#C9A227" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1715" y="1097" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">E2→E5 规则演化</text>
+<text x="1715" y="1118" font-size="11.5" fill="#5d6b7d" text-anchor="middle">四步闭环 · 跨任务</text>
+<path d="M 280 184.0 L 280 265 L 574.0 265" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 660 298.0 L 660 136.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="676.6" y="199.89999999999998" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="706.0" y="212.89999999999998" font-size="11.5" fill="#3d4a5c" text-anchor="middle">日常指令</text>
+<path d="M 660 298.0 L 660 330 L 570 330 L 570 346.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="556.5" y="315.0" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="585.9" y="328.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">工作任务</text>
+<path d="M 660.0 370 L 668.0 370" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 750 337.0 L 750 304 L 280 304 L 280 346.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="524.8000000000001" y="285.0" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="548.1" y="298.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">不清晰</text>
+<path d="M 385.0 370 L 480.0 370" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="392.25" y="348.0" width="71.0" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="427.75" y="361.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">澄清后重述</text>
+<path d="M 750 403.0 L 750 428 L 660 428 L 660 451.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="688.8" y="408.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="706.0" y="421.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">清晰</text>
+<path d="M 660 499.0 L 660 522 L 1040 522 L 1040 556.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="807.8" y="502.0" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="855.5" y="515.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">派单（四要素）</text>
+<path d="M 915.0 567 L 385.0 567" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="622.7" y="547.0" width="107.6" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="676.5" y="560.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">有歧义 · 请选</text>
+<path d="M 385.0 593 L 915.0 593" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="600.2" y="573.0" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="623.5" y="586.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">已选定</text>
+<path d="M 1040 604.0 L 1040 638 L 950 638 L 950 661.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 673 L 1626.0 673" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="1186.3999999999999" y="652.0" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1215.8" y="665.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">触发异常</text>
+<path d="M 1626.0 697 L 1040.0 697" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="1168.58" y="693.0" width="71.0" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1204.08" y="706.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">处置后继续</text>
+<path d="M 950 709.0 L 950 744 L 1040 744 L 1040 766.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="959.1" y="724.0" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="988.5" y="737.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">正常产出</text>
+<path d="M 1000 814.0 L 1040 814.0 L 1000 836 L 570 836 L 570 871.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="726.0254244210267" y="816.0" width="168.6" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="810.3254244210267" y="829.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">交接（FC-3 + 回报）</text>
+<path d="M 660.0 895 L 668.0 895" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 832.0 895 L 940.0 895" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="844.4" y="875.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="886.0" y="888.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">否 · 退回</text>
+<path d="M 1140.0 895 L 1626.0 895" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="1390.1" y="875.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1407.3" y="888.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">记录</text>
+<path d="M 1715 919.0 L 1715 1081.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="1679.4" y="987.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1721.0" y="1000.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">同类退回≥2</text>
+<path d="M 1080 919.0 L 1100 766.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1109.5" y="837.15" width="71.0" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1145.0" y="850.15" font-size="11.5" fill="#3d4a5c" text-anchor="middle">修改后重交</text>
+<path d="M 750 928.0 L 750 946 L 280 946 L 280 976.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="343.08000000000004" y="925.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="384.68" y="938.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">是 · 通过</text>
+<path d="M 200 976.0 L 200 958 L 570 958 L 570 919.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="194.62" y="936.0" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="242.32" y="949.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">退回 · 返工</text>
+<path d="M 400.0 1000 L 1430 1000 L 1420 1081.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1007.0689697665777" y="980.0" width="119.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1066.9689697665776" y="993.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">批准 · 按需实现</text>
+<path d="M 280 1024.0 L 280 1081.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="294.8" y="1041.5" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="312.0" y="1054.5" font-size="11.5" fill="#9A6B12" text-anchor="middle">待裁</text>
+<path d="M 1420 1129.0 L 1430 1154 L 660 1154 L 660 1186.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="858.2240384124854" y="1134.0" width="119.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="918.1240384124853" y="1147.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">交付数据 / 产物</text>
+<path d="M 660 1234.0 L 660 1260 L 280 1260 L 280 1291.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="450.3" y="1240.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="467.5" y="1253.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">公示</text>
+<text x="90" y="1360" font-size="12" fill="#5d6b7d">图例：</text>
+<line x1="150" y1="1356" x2="196" y2="1356" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="202" y="1360" font-size="12" fill="#3d4a5c">主流程</text>
+<line x1="290" y1="1356" x2="336" y2="1356" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<text x="342" y="1360" font-size="12" fill="#9A6B12">异常 / 退回 / 记录（不打断主流程）</text>
+<text x="700" y="1360" font-size="12" fill="#5d6b7d">判断节点用菱形，动作写「动词 + 对象」，跨泳道连线标注交接物</text>
+</svg>
+</div>
+<p class="cap">实线 = 主流程；虚线 = 异常 / 退回 / 记录（不打断主流程）；菱形 = 判断；圆角框 = 起止状态；最右米色栏 = 旁注（不占主流程）。</p>
+
+<h2><span class="no">PART 04</span>步骤表（18 步 · 可直接落图）</h2>
+<table>
+<thead><tr><th>编号</th><th>泳道</th><th>动作（动词 + 对象）</th><th>输入</th><th>输出</th><th>下一步</th></tr></thead>
+<tbody>
+<tr><td class="code">N1</td><td class="lane">① 种子</td><td>提出需求 / 指令</td><td class="mut">用户诉求</td><td class="mut">原始需求</td><td class="code">B1</td></tr>
+<tr><td class="code">B1</td><td class="lane">② 小峰</td><td>判定任务类型（日常指令 / 工作任务）</td><td class="mut">原始需求</td><td class="mut">路由结论</td><td class="code">B2 / B3</td></tr>
+<tr><td class="code">B2</td><td class="lane">② 小峰</td><td>直接回应日常指令</td><td class="mut">更名、闲聊、确认</td><td class="mut">简短回复</td><td class="code">结束①</td></tr>
+<tr><td class="code">B3</td><td class="lane">② 小峰</td><td>预检三段：复述 / 澄清 / 越界拦截</td><td class="mut">工作任务</td><td class="mut">复述 + 澄清问题 + 路由建议</td><td class="code">B4 / A1 / 结束④</td></tr>
+<tr><td class="code">A1</td><td class="lane">① 种子</td><td>澄清回复</td><td class="mut">澄清问题</td><td class="mut">补充信息</td><td class="code">B3</td></tr>
+<tr><td class="code">B4</td><td class="lane">② 小峰</td><td>派发 FC-1 派单（编号 + 对象 + 模板 + 要求）</td><td class="mut">路由结论</td><td class="mut">派单卡</td><td class="code">D1</td></tr>
+<tr><td class="code">D1</td><td class="lane">③ 刀刀</td><td>完成品类锚定（目录 → 归档 → 锚定卡）</td><td class="mut">派单卡 + 品类目录</td><td class="mut">【品类锚定卡】</td><td class="code">D2 / A2</td></tr>
+<tr><td class="code">A2</td><td class="lane">① 种子</td><td>选择品类</td><td class="mut">锚定卡候选</td><td class="mut">品类选择</td><td class="code">D2</td></tr>
+<tr><td class="code">D2</td><td class="lane">③ 刀刀</td><td>执行分析循环（三级递进 + 检索 + R5 回读）</td><td class="mut">锚定卡</td><td class="mut">检索结果 + 分析草稿</td><td class="code">D3 / X1</td></tr>
+<tr><td class="code">X1</td><td class="lane">③ 刀刀</td><td>处置运行异常（熔断 / 升级请求 / 入档）</td><td class="mut">异常信号</td><td class="mut">处置结论</td><td class="code">D2 / B3</td></tr>
+<tr><td class="code">D3</td><td class="lane">③ 刀刀</td><td>产出 FC-3 并做八区块自检 R1</td><td class="mut">分析草稿</td><td class="mut">结构化产出 + 自检结论</td><td class="code">B5</td></tr>
+<tr><td class="code">B5</td><td class="lane">② 小峰</td><td>核对交接（FC-2 回报 + 版本行）</td><td class="mut">FC-3 产出</td><td class="mut">交接单</td><td class="code">B6</td></tr>
+<tr><td class="code">B6</td><td class="lane">② 小峰</td><td>终检三点（结构 / 信源 / 幻觉标注）</td><td class="mut">交接单</td><td class="mut">通过或退回意见</td><td class="code">S1 / D4</td></tr>
+<tr><td class="code">D4</td><td class="lane">③ 刀刀</td><td>执行退回修正（≤2 次）</td><td class="mut">退回意见</td><td class="mut">修订稿</td><td class="code">D3</td></tr>
+<tr><td class="code">S1</td><td class="lane">① 种子</td><td>拍板：批准 / 退回 / 待裁</td><td class="mut">终检通过的产出</td><td class="mut">拍板结论</td><td class="code">W1 / D4 / 挂账</td></tr>
+<tr><td class="code">W1</td><td class="lane">④ 老吴</td><td>实现并转换数据（xlsx → JSON，按字段契约）</td><td class="mut">开发派单五要素 + Excel + 原型</td><td class="mut">dist 产物 + 静态 JSON</td><td class="code">B7</td></tr>
+<tr><td class="code">B7</td><td class="lane">② 小峰</td><td>落库 N8（INDEX + 台账 + 镜像）</td><td class="mut">产物</td><td class="mut">台账条目 + 交付件</td><td class="code">S2</td></tr>
+<tr><td class="code">S2</td><td class="lane">① 种子</td><td>确认公示交付件</td><td class="mut">公示件</td><td class="mut">验收确认</td><td class="code">结束②</td></tr>
+</tbody>
+</table>
+
+<h2><span class="no">PART 05</span>判断节点表（每个判断都补齐两个出口）</h2>
+<table>
+<thead><tr><th>编号</th><th>判断问题（可回答是 / 否）</th><th>是 →</th><th>否 →</th></tr></thead>
+<tbody>
+<tr><td class="code">J1</td><td>是工作任务吗？（更名 / 闲聊 / 简单确认 = 否）</td><td class="yes">B3 预检三段</td><td class="no">B2 直接回应 → 结束①</td></tr>
+<tr><td class="code">J2</td><td>需求是否清晰可执行？</td><td class="yes">B4 派单</td><td class="no">A1 澄清回复 → 回 B3</td></tr>
+<tr><td class="code">J3</td><td>是否越界（不属于竞品分析）？</td><td class="yes">告知用户 → 结束④</td><td class="no">继续 B4</td></tr>
+<tr><td class="code">J4</td><td>品类是否唯一高置信？</td><td class="yes">D2 执行循环</td><td class="no">A2 请用户选品类</td></tr>
+<tr><td class="code">J5</td><td>运行中是否触发异常（超时 / 熔断 / 资料不足）？</td><td class="yes">X1 异常处置</td><td class="no">D3 正常产出</td></tr>
+<tr><td class="code">J6</td><td>终检三点是否通过？</td><td class="yes">S1 呈报种子拍板</td><td class="no">D4 退回修正（≤2 次；第 3 次标注未达标后仍呈报）</td></tr>
+<tr><td class="code">J7</td><td>拍板结论是什么？</td><td class="yes">批准 → W1；退回 → D4</td><td class="no">待裁 → P4 挂账（结束③）</td></tr>
+<tr><td class="code">J8</td><td>是否需要实现交付？</td><td class="yes">W1 老吴实现</td><td class="no">B7 直接落库</td></tr>
+<tr><td class="code">J9</td><td>同类问题退回是否 ≥2 次？</td><td class="yes">E1 记录 → E2 模板优化提案</td><td class="no">仅记录，不进主流程</td></tr>
+</tbody>
+</table>
+<p class="cap">原图里「越界」「锚定落空」「升级请求」这三个悬空出口，已分别归入 J3、J4、J5，各自有了明确去向。</p>
+
+<h2><span class="no">PART 06</span>异常路径（原图最缺的一层）</h2>
+<table>
+<thead><tr><th>异常类型</th><th>怎么走</th><th>约束 / 备注</th></tr></thead>
+<tbody>
+<tr><td><b>驳回 / 退回</b></td><td>B6 终检不通过 → D4 退回修正，最多 2 次</td><td class="mut">第 3 次标注「未达标」仍交种子拍板，不静默循环</td></tr>
+<tr><td><b>资料不全</b></td><td>D2 检索不到官方信源 → 标【暂无数据】，不编造</td><td class="mut">X1 记录后继续，缺项在产出中显性标注</td></tr>
+<tr><td><b>平台不可访问</b></td><td>如实声明「未能获取，已降级」</td><td class="mut">升级为协作请求必须先经种子同意</td></tr>
+<tr><td><b>超时 / 无响应</b></td><td>小峰催办 → 仍无响应则挂账</td><td class="mut">【待补】当前规则未定义 SLA，需你补一个时限阈值</td></tr>
+<tr><td><b>错误 / 驳回记录</b></td><td>E1 记 F-xx + 检验复盘件（旁注栏）</td><td class="mut">同类 ≥2 次触发 E2 模板优化闭环</td></tr>
+<tr><td><b>待裁</b></td><td>P4 挂账（暂停 · 结束）</td><td class="mut">不阻塞后续任务，台账留痕</td></tr>
+</tbody>
+</table>
+
+<h2><span class="no">PART 07</span>结束状态统一命名</h2>
+<p>
+<span class="pill">结束① 日常指令已回应</span>
+<span class="pill">结束② 任务办结（已落库并确认）</span>
+<span class="pill">结束③ P4 挂账（暂停 · 待裁）</span>
+<span class="pill">结束④ 越界拦截（告知用户）</span>
+</p>
+<p class="mut">四个终点分别命名后，任何一条线走到头都能立刻判断"这件事算完了没有"。</p>
+
+<h2><span class="no">PART 08</span>备用：可直接渲染的 Mermaid 草稿</h2>
+<p>如果你后续要在文档或代码仓库里维护这版流程，把下面这段粘进支持 Mermaid 的编辑器即可（泳道用 subgraph 表达，跨道连线就是交接点）。</p>
+<pre>flowchart TD
+  subgraph L0["① 种子（用户·拍板）"]
+    N1["N1 提出需求/指令"]
+    A1["澄清回复"]
+    A2["选择品类"]
+    S1["拍板：批准/退回/待裁"]
+    G["P4 挂账（结束）"]
+    S2(["确认公示交付件（结束）"])
+  end
+  subgraph L1["② 小峰（调度·质检）"]
+    B1{"是工作任务吗？"}
+    B2(["直接回应（结束）"])
+    B3["预检三段：复述/澄清/越界拦截"]
+    B4["派单 FC-1"]
+    B5["交接核对 N6"]
+    B6{"终检通过吗？"}
+    B7["落库 N8"]
+  end
+  subgraph L2["③ 刀刀（竞品分析）"]
+    D1["品类锚定"]
+    D2["执行循环 N4"]
+    X1["N5 异常处置"]
+    D3["产出 FC-3 + 八区块自检"]
+    D4["退回修正 ≤2 次"]
+  end
+  subgraph L3["④ 老吴（实现）"]
+    W1["实现 + xlsx→JSON"]
+  end
+  N1 --&gt; B1
+  B1 -- 日常指令 --&gt; B2
+  B1 -- 工作任务 --&gt; B3
+  B3 -. 不清晰 .-&gt; A1
+  A1 --&gt; B3
+  B3 -- 清晰 --&gt; B4
+  B4 --&gt; D1
+  D1 -. 有歧义 .-&gt; A2
+  A2 --&gt; D1
+  D1 --&gt; D2
+  D2 &lt;-. 异常 .-&gt; X1
+  D2 --&gt; D3
+  D3 --&gt; B5
+  B5 --&gt; B6
+  B6 -- 否 --&gt; D4
+  D4 --&gt; D3
+  B6 -- 是 --&gt; S1
+  S1 -- 待裁 --&gt; G
+  S1 -- 退回 --&gt; D4
+  S1 -- 批准 --&gt; W1
+  W1 --&gt; B7
+  B7 --&gt; S2
+</pre>
+
+<h2><span class="no">PART 09</span>复核清单</h2>
+<ul class="ck">
+  <li>每条泳道都有动作，没有"只挂名不干活"的道</li>
+  <li>每个判断都有「是 / 否」两个出口，没有悬空虚线</li>
+  <li>跨泳道连线都标了交接物（派单卡 / 锚定卡 / FC-3 / 交接单 / 台账）</li>
+  <li>结束状态全部命名（①–④），不与其他动作框混形</li>
+  <li>异常与演化动作不在主链上，只通过"触发 / 回写"两个接口进出</li>
+  <li>图上只剩 N 与 FC 两套编码，P / R / E / F 已收进附表</li>
+</ul>
+
+<h2><span class="no">PART 10</span>还需要你确认的 3 处</h2>
+<div class="card warn">
+<ol>
+  <li><b>N3 → 品类锚定 的交接物</b>：图里我按"派单卡（编号+四要素+P1）"处理。你原图的 FC-1 是否就是这张派单卡？如果 FC 系列另有定义，我改标注。</li>
+  <li><b>老吴是否必经</b>：我按"按需支线"画（拍板批准 → 需实现才走 W1）。若竞品分析每次都要出展示页，这条就该改成必经节点。</li>
+  <li><b>超时阈值</b>：【待补】三份指令里没有定义"派单多久没响应算超时"。建议给一个值（如 24h 无回应 → 催办，48h → 挂账），否则异常路径这一段永远画不实。</li>
+</ol>
+</div>
+
+<footer>
+  泳道图 V2 · 按「角色分道 + 阶段分层 + 异常旁挂」重构 ｜ 源图：刀刀-任务全流程与规则整合走查-V1.0-20261104.png<br>
+  未提供的数值与口径一律标【待补】，未编造任何规则细节。
+</footer>
+
+</div>
+</body>
+</html>

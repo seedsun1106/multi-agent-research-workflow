@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>三条链路：单产品分析 → 多竞品对比 → 交互界面</title>
+<style>
+  :root{--ink:#23394F;--green:#2E6B4F;--red:#B4462F;--amber:#9A6B12;--line:#DDE2E8;--mut:#6B7887;--bg:#FBFAF7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;line-height:1.78}
+  .wrap{max-width:1280px;margin:0 auto;padding:56px 32px 100px}
+  header{border-bottom:3px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+  .kicker{font-size:12.5px;letter-spacing:.22em;color:var(--amber);font-weight:700;margin-bottom:12px}
+  h1{margin:0 0 12px;font-size:31px;line-height:1.35;letter-spacing:-.4px}
+  .lede{margin:0;color:#41505f;font-size:15.5px;max-width:940px}
+  .meta{margin-top:16px;font-size:12.5px;color:var(--mut)}
+  .meta span{margin-right:18px}
+  h2{font-size:19.5px;margin:54px 0 6px;padding-left:12px;border-left:5px solid var(--green)}
+  h2 .no{color:var(--amber);font-size:13px;font-weight:700;letter-spacing:.14em;display:block;margin-bottom:2px}
+  h3{font-size:15.5px;margin:24px 0 8px;color:#31465c}
+  p{margin:10px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .warn{background:#FDF9F0;border-left:4px solid var(--amber)}
+  .good{background:#F3F8F4;border-left:4px solid var(--green)}
+  .bad{background:#FDF6F4;border-left:4px solid var(--red)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:13.5px;background:#fff;border:1px solid var(--line)}
+  th{background:#EEF1F5;text-align:left;font-weight:700;font-size:12.5px;color:#31465c;padding:9px 11px;border-bottom:2px solid var(--line);white-space:nowrap}
+  td{padding:8px 11px;border-bottom:1px solid #EDF0F3;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#FAFBFC}
+  .code{font-family:Consolas,Monaco,monospace;font-size:12.5px;color:var(--amber);font-weight:700;white-space:nowrap}
+  .lane{white-space:nowrap;font-size:12.5px;color:#41505f}
+  .mut{color:var(--mut);font-size:12.5px}
+  .diagram{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:16px 0}
+  .diagram svg{display:block;min-width:980px;height:auto}
+  .cap{font-size:12.5px;color:var(--mut);margin-top:4px}
+  footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+  b,strong{color:#1c2c3d}
+  .tag{display:inline-block;background:#EEF1F5;border-radius:4px;padding:1px 8px;font-size:11.5px;color:#41505f;margin-right:6px}
+</style></head><body><div style="position:relative;z-index:9999;padding:12px 18px;background:#fff4ce;border-bottom:2px solid #c9a227;color:#5b4300;font:600 14px/1.6 system-ui,sans-serif;text-align:center">历史方案（2026-11-04）：其中 Excel → JSON 为早期设想、未实际跑通；现行主链为 JSON 直驱。权威口径见仓库 STATUS.md。</div><div class="wrap">
+
+<header>
+  <div class="kicker">链路拆解 · 三条流程不是一条</div>
+  <h1>单产品分析 → 多竞品对比 → 交互界面：三条链路各自用到什么</h1>
+  <p class="lede">你现在要交的最终产物是"给其他用户用的交互界面"，但它不是长在沙滩上的——它消费的是多竞品对比导出的数据，而多竞品对比又消费单产品分析的成果库。三条链路串起来才成立，任何一环缺产物，下一环就得回头补。</p>
+  <div class="meta"><span>依据：刀刀 V1.4 / 小峰 V1.0 / 老吴 V1.3 指令原文</span><span>泳道：种子 / 小峰 / 刀刀 / 老吴 / 终端用户</span></div>
+</header>
+
+<h2><span class="no">OVERVIEW</span>三者的关系</h2>
+<div class="diagram"><svg viewBox="0 0 1040 300" width="100%" style="height:auto" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<defs><marker id="ov" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3d4a5c"/></marker></defs>
+<rect x="30" y="90" width="220" height="100" rx="10" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.4"/>
+<text x="140" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#23394F">L1 单产品分析</text>
+<text x="140" y="146" text-anchor="middle" font-size="12" fill="#5d6b7d">刀刀 · 一份产品一份报告</text>
+<text x="140" y="166" text-anchor="middle" font-size="12" fill="#5d6b7d">产物：FC-3 + 成果库记录</text>
+
+<rect x="390" y="90" width="220" height="100" rx="10" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.4"/>
+<text x="500" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#23394F">L2 多竞品对比</text>
+<text x="500" y="146" text-anchor="middle" font-size="12" fill="#5d6b7d">刀刀 · 召回 + 分层 + 场景矩阵</text>
+<text x="500" y="166" text-anchor="middle" font-size="12" fill="#5d6b7d">产物：FC-4 + Excel</text>
+
+<rect x="750" y="90" width="220" height="100" rx="10" fill="#EAF3EE" stroke="#2E6B4F" stroke-width="1.4"/>
+<text x="860" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#23394F">L3 交互界面实现</text>
+<text x="860" y="146" text-anchor="middle" font-size="12" fill="#5d6b7d">老吴 · Vue3 + 静态 JSON</text>
+<text x="860" y="166" text-anchor="middle" font-size="12" fill="#5d6b7d">产物：dist + 部署说明</text>
+
+<line x1="252" y1="140" x2="382" y2="140" stroke="#3d4a5c" stroke-width="1.6" marker-end="url(#ov)"/>
+<text x="317" y="128" text-anchor="middle" font-size="12" fill="#9A6B12">成果库召回</text>
+<text x="317" y="162" text-anchor="middle" font-size="11.5" fill="#7b8798">（不重新检索）</text>
+
+<line x1="612" y1="140" x2="742" y2="140" stroke="#3d4a5c" stroke-width="1.6" marker-end="url(#ov)"/>
+<text x="677" y="128" text-anchor="middle" font-size="12" fill="#9A6B12">Excel + 字段契约</text>
+<text x="677" y="162" text-anchor="middle" font-size="11.5" fill="#7b8798">（唯一数据源）</text>
+
+<line x1="860" y1="192" x2="860" y2="240" stroke="#2E6B4F" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ov)"/>
+<text x="880" y="222" font-size="12" fill="#2E6B4F">公示链接 → 终端用户（只读）</text>
+
+<text x="30" y="46" font-size="13" font-weight="700" fill="#23394F">三条链路是串联的：前一条的产物就是后一条的输入</text>
+<text x="30" y="70" font-size="12" fill="#7b8798">任何一条缺产物，下一条就必须回头补，这是现在最大的隐性返工点</text>
+</svg></div>
+<p class="cap">实线 = 产物传递；虚线 = 交付给最终读者。中间那条「Excel + 字段契约」是全链路最脆的一环，后面会重点讲。</p>
+
+<h2><span class="no">LINK 01</span>单产品竞品分析：用到哪条链</h2>
+<p><b>一句话：</b>小峰 开路 → 刀刀 取数与成稿 → 小峰 质检 → 种子 拍板 → 落进成果库。这条链是唯一「从零产生事实」的链路，其余两条都在复用它的产物。</p>
+<div class="diagram"><svg width="100%" style="height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 1410" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#3d4a5c"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#9A6B12"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E6B4F"/></marker>
+</defs>
+<rect x="0" y="0" width="1260" height="1410" fill="#ffffff"/>
+<rect x="90" y="112" width="380" height="1273.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="280.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">① 种子 · 用户（拍板）</text>
+<rect x="470" y="112" width="380" height="1273.0" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="660.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">② 小峰 · 调度 / 质检</text>
+<rect x="850" y="112" width="380" height="1273.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="1040.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">③ 刀刀 · 竞品分析师</text>
+<line x1="76" y1="126" x2="76" y2="404" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="265.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 265.0)">① 接入与路由</text>
+<line x1="76" y1="441" x2="76" y2="929" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="685.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 685.0)">② 取数与分析</text>
+<line x1="76" y1="966" x2="76" y2="1349" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1157.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1157.5)">③ 质检与归档</text>
+<rect x="155.0" y="136.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="164.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">N1 提出分析需求：产品 X</text>
+<polygon points="660.0,232.0 748.0,265 660.0,298.0 572.0,265" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="660.0" y="269.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">是工作任务吗？</text>
+<rect x="585.0" y="136.0" width="150.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="660.0" y="152" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">直接回应</text>
+<text x="660.0" y="173" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（结束）</text>
+<rect x="525.0" y="346.0" width="270.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660.0" y="362" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">派单 FC-1</text>
+<text x="660.0" y="383" font-size="11.5" fill="#5d6b7d" text-anchor="middle">对象 + 模板 + 深度</text>
+<rect x="905.0" y="451.0" width="270.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="467" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">品类锚定</text>
+<text x="1040.0" y="488" font-size="11.5" fill="#5d6b7d" text-anchor="middle">目录→成果库召回→锚定卡</text>
+<rect x="170.0" y="556.0" width="220.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="572" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">选择品类</text>
+<text x="280.0" y="593" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（凭锚定卡）</text>
+<rect x="905.0" y="661.0" width="270.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="677" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">四层采集</text>
+<text x="1040.0" y="698" font-size="11.5" fill="#5d6b7d" text-anchor="middle">官方 / 数据 / 专业 / 大众</text>
+<rect x="905.0" y="766.0" width="270.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="782" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">双源交叉验证</text>
+<text x="1040.0" y="803" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 统一信源标签</text>
+<rect x="897.5" y="871.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="887" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">产出垂直模板报告</text>
+<text x="1040.0" y="908" font-size="11.5" fill="#5d6b7d" text-anchor="middle">12 子项 / 可持续性 / 可迁移</text>
+<polygon points="660.0,967.0 748.0,1000 660.0,1033.0 572.0,1000" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="660.0" y="1004.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">终检三点通过吗？</text>
+<rect x="160.0" y="1081.0" width="240.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="1109.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">拍板：采纳 / 退回 / 待裁</text>
+<rect x="527.5" y="1186.0" width="265.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660.0" y="1202" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">落库：成果库 + 台账</text>
+<text x="660.0" y="1223" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 版本行（供 L2 召回）</text>
+<rect x="165.0" y="1291.0" width="230.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="280.0" y="1307" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">单产品报告已归档</text>
+<text x="280.0" y="1328" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（结束）</text>
+<path d="M 280.0 184.0 L 280 265 L 572.0 265" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 660.0 298.0 L 660.0 136.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="674.6" y="199.89999999999998" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="704.0" y="212.89999999999998" font-size="11.5" fill="#3d4a5c" text-anchor="middle">日常指令</text>
+<path d="M 660.0 298.0 L 660.0 346.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="584.6" y="309.0" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="614.0" y="322.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">工作任务</text>
+<path d="M 660.0 394.0 L 660.0 422.5 L 1040.0 422.5 L 1040.0 451.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="957.8000000000001" y="400.5" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="981.1" y="413.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">派单卡</text>
+<path d="M 905.0 475 L 875.0 475 L 875.0 527.5 L 280 527.5 L 280.0 556.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="536.58" y="505.5" width="107.6" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="590.38" y="518.5" font-size="11.5" fill="#9A6B12" text-anchor="middle">有歧义 · 请选</text>
+<path d="M 280.0 604.0 L 280 620 L 940.0 620 L 940.0 499.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="679.0500000000002" y="616.0" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="702.3500000000001" y="629.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">已选定</text>
+<path d="M 1040.0 499.0 L 1040.0 661.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1022.8" y="559.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1040.0" y="572.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">检索</text>
+<path d="M 1040.0 709.0 L 1040.0 766.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 814.0 L 1040.0 871.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 919.0 L 1040.0 943.0 L 660.0 943.0 L 660.0 967.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="722.3" y="921" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="770" y="934" font-size="11.5" fill="#3d4a5c" text-anchor="middle">交付 FC-3</text>
+<path d="M 660.0 967.0 L 660.0 983.0 L 1085.0 983.0 L 1040.0 919.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="968.4" y="949" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1010" y="962" font-size="11.5" fill="#9A6B12" text-anchor="middle">否 · 退回</text>
+<path d="M 660.0 1033.0 L 660.0 1057.0 L 280.0 1057.0 L 280.0 1081.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="377.03999999999996" y="1036.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="418.64" y="1049.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">是 · 通过</text>
+<path d="M 280.0 1129.0 L 280.0 1157.5 L 660.0 1157.5 L 660.0 1186.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="474.65000000000003" y="1135.5" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="491.85" y="1148.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">批准</text>
+<path d="M 660.0 1234.0 L 660.0 1262.5 L 280.0 1262.5 L 280.0 1291.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="90" y="1376" font-size="12" fill="#5d6b7d">图例：实线 = 主流程；虚线 = 退回 / 歧义分支</text>
+</svg></div>
+<p class="cap">13 个节点，3 条泳道。要点：品类锚定是唯一强制打断用户的点；四层采集与双源验证不能合并成一步，否则信源标签会失真。</p>
+<table><thead><tr><th>编号</th><th>泳道</th><th>动作</th><th>输入</th><th>输出</th><th>下一步</th></tr></thead><tbody>
+<tr><td class="code">N1</td><td class="lane">① 种子</td><td class="">提出分析需求：指定产品 X</td><td class="mut">用户诉求</td><td class="mut">原始需求</td><td class="">B1</td></tr>
+<tr><td class="code">B1</td><td class="lane">② 小峰</td><td class="">判定任务类型（日常指令 / 工作任务）</td><td class="mut">原始需求</td><td class="mut">路由结论</td><td class="">B2 / B3</td></tr>
+<tr><td class="code">B2</td><td class="lane">② 小峰</td><td class="">直接回应日常指令</td><td class="mut">更名、闲聊</td><td class="mut">简短回复</td><td class="">结束①</td></tr>
+<tr><td class="code">B3</td><td class="lane">② 小峰</td><td class="">派单 FC-1：对象 + 模板 + 深度</td><td class="mut">路由结论</td><td class="mut">派单卡</td><td class="">D1</td></tr>
+<tr><td class="code">D1</td><td class="lane">③ 刀刀</td><td class="">品类锚定：查目录 → 成果库召回 → 锚定卡</td><td class="mut">派单卡 + 品类目录</td><td class="mut">【品类锚定卡】</td><td class="">D2 / A2</td></tr>
+<tr><td class="code">A2</td><td class="lane">① 种子</td><td class="">选择品类（仅歧义时介入）</td><td class="mut">锚定卡候选</td><td class="mut">品类选择</td><td class="">D2</td></tr>
+<tr><td class="code">D2</td><td class="lane">③ 刀刀</td><td class="">四层采集：官方 / 数据 / 专业 / 大众</td><td class="mut">锚定卡</td><td class="mut">原始素材</td><td class="">D3</td></tr>
+<tr><td class="code">D3</td><td class="lane">③ 刀刀</td><td class="">双源交叉验证 + 打统一信源标签</td><td class="mut">原始素材</td><td class="mut">带标签事实</td><td class="">D4</td></tr>
+<tr><td class="code">D4</td><td class="lane">③ 刀刀</td><td class="">产出垂直模板报告（12 子项 / 可持续性 / 可迁移）+ 八区块自检</td><td class="mut">带标签事实</td><td class="mut">FC-3 报告</td><td class="">B7</td></tr>
+<tr><td class="code">B7</td><td class="lane">② 小峰</td><td class="">终检三点：模板结构 / 信源层级 / 幻觉标注</td><td class="mut">FC-3</td><td class="mut">通过 or 退回意见</td><td class="">S9 / D4</td></tr>
+<tr><td class="code">S9</td><td class="lane">① 种子</td><td class="">拍板：采纳 / 退回 / 待裁</td><td class="mut">终检通过件</td><td class="mut">拍板结论</td><td class="">B8 / D4 / 挂账</td></tr>
+<tr><td class="code">B8</td><td class="lane">② 小峰</td><td class="">落库：成果库 + 台账 + 版本行</td><td class="mut">定稿件</td><td class="mut">可召回记录</td><td class="">S12</td></tr>
+<tr><td class="code">S12</td><td class="lane">① 种子</td><td class="">确认归档</td><td class="mut">台账条目</td><td class="mut">——</td><td class="">结束②</td></tr>
+</tbody></table>
+
+<h2><span class="no">LINK 02</span>多竞品场景化对比：用到哪条链</h2>
+<p><b>一句话：</b>召回（不是重搜）→ 用户确认名单 → 分层 → 组内 / 组间 / 全局 → 场景矩阵 → 导出 Excel。这条链的关键是<b>第一格</b>：素材从成果库来，不从搜索来。</p>
+<div class="diagram"><svg width="100%" style="height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 1510" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#3d4a5c"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#9A6B12"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E6B4F"/></marker>
+</defs>
+<rect x="0" y="0" width="1260" height="1510" fill="#ffffff"/>
+<rect x="90" y="112" width="380" height="1378.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="280.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">① 种子 · 用户（拍板）</text>
+<rect x="470" y="112" width="380" height="1378.0" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="660.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">② 小峰 · 调度 / 质检</text>
+<rect x="850" y="112" width="380" height="1378.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="1040.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">③ 刀刀 · 竞品分析师</text>
+<line x1="76" y1="126" x2="76" y2="404" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="265.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 265.0)">① 召回</text>
+<line x1="76" y1="441" x2="76" y2="509" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="475.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 475.0)">② 派单</text>
+<line x1="76" y1="546" x2="76" y2="1034" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="790.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 790.0)">③ 分层对比</text>
+<line x1="76" y1="1071" x2="76" y2="1454" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1262.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1262.5)">④ 质检与导出</text>
+<rect x="155.0" y="136.0" width="250.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="152" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">N1 提出对比需求</text>
+<text x="280.0" y="173" font-size="11.5" fill="#5d6b7d" text-anchor="middle">A / B / C…（场景化选型）</text>
+<polygon points="570,232.0 636.0,265 570,298.0 504.0,265" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="570" y="269.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">有同类报告？</text>
+<rect x="661.0" y="241.0" width="178.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="750" y="257" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">先补单产品分析</text>
+<text x="750" y="278" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（走 L1，缺几个补几个）</text>
+<rect x="910.0" y="346.0" width="260.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="362" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">召回竞品清单</text>
+<text x="1040.0" y="383" font-size="11.5" fill="#5d6b7d" text-anchor="middle">成果库取数，禁止实时拼凑</text>
+<rect x="170.0" y="451.0" width="220.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="479.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">确认竞品清单</text>
+<rect x="525.0" y="451.0" width="270.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660.0" y="467" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">派单 FC-2</text>
+<text x="660.0" y="488" font-size="11.5" fill="#5d6b7d" text-anchor="middle">横向对比模板 + 分组要求</text>
+<rect x="895.0" y="556.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="572" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">树状分层：形态 × 场景</text>
+<text x="1040.0" y="593" font-size="11.5" fill="#5d6b7d" text-anchor="middle">仅 >5 个启动，每组 3–5</text>
+<rect x="895.0" y="661.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="677" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">组内对比</text>
+<text x="1040.0" y="698" font-size="11.5" fill="#5d6b7d" text-anchor="middle">矩阵 / 护城河 / 定位图</text>
+<rect x="895.0" y="766.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="782" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">组间对比</text>
+<text x="1040.0" y="803" font-size="11.5" fill="#5d6b7d" text-anchor="middle">3–5 句说清本质差异</text>
+<rect x="895.0" y="871.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="887" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">全局格局判断</text>
+<text x="1040.0" y="908" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 1 张格局树图</text>
+<rect x="895.0" y="976.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="992" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">场景化矩阵 12 子项 × N</text>
+<text x="1040.0" y="1013" font-size="11.5" fill="#5d6b7d" text-anchor="middle">读场景分类模板对齐口径</text>
+<polygon points="660.0,1072.0 748.0,1105 660.0,1138.0 572.0,1105" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="660.0" y="1109.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">终检三点通过吗？</text>
+<rect x="160.0" y="1186.0" width="240.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="1214.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">拍板：采纳 / 退回</text>
+<rect x="515.0" y="1291.0" width="290.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660.0" y="1307" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">落库 + 导出 Excel</text>
+<text x="660.0" y="1328" font-size="11.5" fill="#5d6b7d" text-anchor="middle">按字段契约（L3 唯一数据源）</text>
+<rect x="157.5" y="1396.0" width="245.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="280.0" y="1412" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">对比报告 + 数据表已导出</text>
+<text x="280.0" y="1433" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（结束 · 交 L3）</text>
+<path d="M 280.0 184.0 L 280 265 L 504.0 265" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 636.0 265 L 661.0 265" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="637.4" y="242.0" width="22.2" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="648.5" y="255.0" font-size="11.5" fill="#9A6B12" text-anchor="middle">否</text>
+<path d="M 570 298.0 L 570 322.0 L 1040.0 322.0 L 1040.0 346.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="819.8000000000001" y="300.0" width="22.2" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="830.9000000000001" y="313.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">是</text>
+<path d="M 750 289.0 L 750 317.5 L 1040.0 317.5 L 1040.0 346.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="876.85" y="295.5" width="71.0" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="912.35" y="308.5" font-size="11.5" fill="#9A6B12" text-anchor="middle">补齐后召回</text>
+<path d="M 1040.0 394.0 L 1040.0 422.5 L 280.0 422.5 L 280.0 451.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="526.46" y="400.5" width="71.0" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="561.96" y="413.5" font-size="11.5" fill="#9A6B12" text-anchor="middle">清单请确认</text>
+<path d="M 390.0 475 L 525.0 475" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="434.2" y="453.0" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="457.5" y="466.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">已确认</text>
+<path d="M 660.0 499.0 L 660.0 527.5 L 1040.0 527.5 L 1040.0 556.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="963.9" y="505.5" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="981.1" y="518.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">开工</text>
+<path d="M 1040.0 604.0 L 1040.0 661.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 709.0 L 1040.0 766.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 814.0 L 1040.0 871.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 919.0 L 1040.0 976.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 1024.0 L 1040.0 1048.0 L 660.0 1048.0 L 660.0 1072.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="823.6999999999999" y="1044.0" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="871.4" y="1057.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">交付 FC-4</text>
+<path d="M 660.0 1072.0 L 660.0 1088.0 L 1085.0 1088.0 L 1040.0 1024.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="968.4" y="1061" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1010" y="1074" font-size="11.5" fill="#9A6B12" text-anchor="middle">否 · 退回</text>
+<path d="M 660.0 1138.0 L 660.0 1162.0 L 280.0 1162.0 L 280.0 1186.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="377.03999999999996" y="1141.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="418.64" y="1154.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">是 · 通过</text>
+<path d="M 280.0 1234.0 L 280.0 1262.5 L 660.0 1262.5 L 660.0 1291.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="474.65000000000003" y="1240.5" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="491.85" y="1253.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">批准</text>
+<path d="M 660.0 1339.0 L 660.0 1367.5 L 280.0 1367.5 L 280.0 1396.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="90" y="1476" font-size="12" fill="#5d6b7d">图例：虚线 = 分支 / 补齐回路；Excel 是 L2 交给 L3 的唯一数据源</text>
+</svg></div>
+<p class="cap">15 个节点。要点：「仅 &gt;5 个才分层」是刀刀的树状规则，≤5 个直接出对比表，图上已合并进分层节点；场景矩阵必须读场景分类模板，否则前端展示与报告口径会打架。</p>
+<table><thead><tr><th>编号</th><th>泳道</th><th>动作</th><th>输入</th><th>输出</th><th>下一步</th></tr></thead><tbody>
+<tr><td class="code">N1</td><td class="lane">① 种子</td><td class="">提出对比需求（一组产品 / 一个选型场景）</td><td class="mut">用户诉求</td><td class="mut">对比清单雏形</td><td class="">B2</td></tr>
+<tr><td class="code">B2</td><td class="lane">② 小峰</td><td class="">判断成果库是否已有同类单产品报告</td><td class="mut">清单雏形</td><td class="mut">是 / 否</td><td class="">D1 / 补 L1</td></tr>
+<tr><td class="code">—</td><td class="lane">③ 刀刀</td><td class="">缺几个补几个：先走 L1 补齐</td><td class="mut">缺失产品名</td><td class="mut">单产品报告</td><td class="">D1</td></tr>
+<tr><td class="code">D1</td><td class="lane">③ 刀刀</td><td class="">召回竞品清单（成果库取数，禁止实时拼接）</td><td class="mut">清单雏形</td><td class="mut">锁定名单</td><td class="">A2</td></tr>
+<tr><td class="code">A2</td><td class="lane">① 种子</td><td class="">确认竞品清单</td><td class="mut">锁定名单</td><td class="mut">确认结论</td><td class="">B3</td></tr>
+<tr><td class="code">B3</td><td class="lane">② 小峰</td><td class="">派单 FC-2：横向对比模板 + 分组要求</td><td class="mut">确认名单</td><td class="mut">派单卡</td><td class="">D3</td></tr>
+<tr><td class="code">D3</td><td class="lane">③ 刀刀</td><td class="">树状分层：形态 × 场景，每组 3–5（仅 >5 个启动）</td><td class="mut">派单卡</td><td class="mut">分组方案</td><td class="">D4</td></tr>
+<tr><td class="code">D4</td><td class="lane">③ 刀刀</td><td class="">组内对比：功能矩阵 / 护城河 / 定位图</td><td class="mut">分组方案</td><td class="mut">组内对比表</td><td class="">D5</td></tr>
+<tr><td class="code">D5</td><td class="lane">③ 刀刀</td><td class="">组间对比：3–5 句说清本质差异</td><td class="mut">组内对比表</td><td class="mut">组间结论</td><td class="">D6</td></tr>
+<tr><td class="code">D6</td><td class="lane">③ 刀刀</td><td class="">全局格局判断 + 1 张格局树图</td><td class="mut">组间结论</td><td class="mut">格局判断</td><td class="">D7</td></tr>
+<tr><td class="code">D7</td><td class="lane">③ 刀刀</td><td class="">场景化矩阵 12 子项 × N（读场景分类模板对齐口径）</td><td class="mut">格局判断</td><td class="mut">FC-4 对比报告</td><td class="">B7</td></tr>
+<tr><td class="code">B7</td><td class="lane">② 小峰</td><td class="">终检三点</td><td class="mut">FC-4</td><td class="mut">通过 or 退回</td><td class="">S9 / D7</td></tr>
+<tr><td class="code">S9</td><td class="lane">① 种子</td><td class="">拍板：采纳 / 退回</td><td class="mut">终检通过件</td><td class="mut">拍板结论</td><td class="">B8</td></tr>
+<tr><td class="code">B8</td><td class="lane">② 小峰</td><td class="">落库 + 按字段契约导出 Excel</td><td class="mut">定稿件</td><td class="mut">Excel（L3 唯一数据源）</td><td class="">S12</td></tr>
+<tr><td class="code">S12</td><td class="lane">① 种子</td><td class="">确认导出</td><td class="mut">Excel + 报告</td><td class="mut">——</td><td class="">结束 · 交 L3</td></tr>
+</tbody></table>
+
+<h2><span class="no">LINK 03</span>交互界面实现：用到哪条链</h2>
+<p><b>一句话：</b>派单五要素 → 上传五件套 → 验料 → 实现 → 自测 → 终检 DoD → 批准 → dist → 终端用户。这条链不产生任何内容，只做「忠实渲染」。</p>
+<div class="diagram"><svg width="100%" style="height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1310" font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#3d4a5c"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#9A6B12"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E6B4F"/></marker>
+</defs>
+<rect x="0" y="0" width="1640" height="1310" fill="#ffffff"/>
+<rect x="90" y="112" width="380" height="1168.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="280.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">① 种子 · 用户（拍板）</text>
+<rect x="470" y="112" width="380" height="1168.0" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="660.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">② 小峰 · 调度 / 质检</text>
+<rect x="850" y="112" width="380" height="1168.0" fill="#FBFCFE" stroke="#dde4ee"/>
+<text x="1040.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">③ 老吴 · 全栈实现</text>
+<rect x="1230" y="112" width="380" height="1168.0" fill="#F4F7FB" stroke="#dde4ee"/>
+<text x="1420.0" y="92" font-size="15" font-weight="700" fill="#23394F" text-anchor="middle">④ 终端用户（只读）</text>
+<line x1="76" y1="126" x2="76" y2="509" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="317.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 317.5)">① 接单与验料</text>
+<line x1="76" y1="546" x2="76" y2="929" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="737.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 737.5)">② 实现</text>
+<line x1="76" y1="966" x2="76" y2="1139" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1052.5" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1052.5)">③ 终检与批准</text>
+<line x1="76" y1="1176" x2="76" y2="1244" stroke="#c9d3e0" stroke-width="2"/>
+<text x="46" y="1210.0" font-size="13" fill="#7b8798" text-anchor="middle" transform="rotate(-90 46 1210.0)">④ 使用</text>
+<rect x="147.5" y="136.0" width="265.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="152" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">N1 提出实现需求</text>
+<text x="280.0" y="173" font-size="11.5" fill="#5d6b7d" text-anchor="middle">给其他用户看的交互页</text>
+<rect x="517.5" y="241.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="660.0" y="257" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">派单五要素</text>
+<text x="660.0" y="278" font-size="11.5" fill="#5d6b7d" text-anchor="middle">对象 / 原型 / 数据源 / 规范 / DoD</text>
+<rect x="137.5" y="346.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="362" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">上传输入五件套</text>
+<text x="280.0" y="383" font-size="11.5" fill="#5d6b7d" text-anchor="middle">原型HTML+Excel+契约+文案+模板</text>
+<polygon points="1040.0,442.0 1135.0,475 1040.0,508.0 945.0,475" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="1040.0" y="479.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">五要素与文件齐全？</text>
+<rect x="902.5" y="556.0" width="275.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="572" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">初始化工程 + 读原型</text>
+<text x="1040.0" y="593" font-size="11.5" fill="#5d6b7d" text-anchor="middle">确认 7 大模块无缺漏</text>
+<rect x="897.5" y="661.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="677" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">写转换脚本 xlsx→JSON</text>
+<text x="1040.0" y="698" font-size="11.5" fill="#5d6b7d" text-anchor="middle">按字段契约，数值原样不改</text>
+<rect x="897.5" y="766.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="782" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">搭组件 + utils 纯函数</text>
+<text x="1040.0" y="803" font-size="11.5" fill="#5d6b7d" text-anchor="middle">权重读 weights.json</text>
+<rect x="897.5" y="871.0" width="285.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="887" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">自测：build + 探活</text>
+<text x="1040.0" y="908" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 多视口 / 空态检查</text>
+<polygon points="660.0,967.0 755.0,1000 660.0,1033.0 565.0,1000" fill="#EAF0F8" stroke="#5B7392" stroke-width="1.4"/>
+<text x="660.0" y="1004.5" font-size="13.0" fill="#1f2b3a" text-anchor="middle">终检 DoD 通过吗？</text>
+<rect x="152.5" y="1081.0" width="255.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="280.0" y="1097" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">批准：交付 dist</text>
+<text x="280.0" y="1118" font-size="11.5" fill="#5d6b7d" text-anchor="middle">+ 部署说明（本地常驻）</text>
+<rect x="912.5" y="1081.0" width="255.0" height="48.0" rx="6" fill="#EEF2F9" stroke="#4A6785" stroke-width="1.3"/>
+<text x="1040.0" y="1097" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">交付 dist 静态产物</text>
+<text x="1040.0" y="1118" font-size="11.5" fill="#5d6b7d" text-anchor="middle">（沙箱不常驻）</text>
+<rect x="1292.5" y="1186.0" width="255.0" height="48.0" rx="22" fill="#E8F1EA" stroke="#2E6B4F" stroke-width="1.3"/>
+<text x="1420.0" y="1202" font-size="12.5" fill="#1f2b3a" text-anchor="middle" font-weight="600">打开页面：选场景</text>
+<text x="1420.0" y="1223" font-size="11.5" fill="#5d6b7d" text-anchor="middle">→ 看推荐 → 自查</text>
+<path d="M 280.0 184.0 L 280 265 L 517.5 265" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 660.0 289.0 L 660.0 365.5 L 1040.0 365.5 L 1040.0 442.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="859.45" y="343.5" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="876.6500000000001" y="356.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">派单</text>
+<path d="M 280.0 394.0 L 280 475 L 945.0 475" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="629.3999999999999" y="453.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="646.5999999999999" y="466.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">上传</text>
+<path d="M 1040.0 442.0 L 1040.0 365.5 L 660.0 365.5 L 660.0 289.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="836.9" y="352.5" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="884.6" y="365.5" font-size="11.5" fill="#9A6B12" text-anchor="middle">缺 → 报小峰</text>
+<path d="M 1040.0 508.0 L 1040.0 556.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1022.8" y="511.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1040.0" y="524.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">齐全</text>
+<path d="M 1040.0 604.0 L 1040.0 661.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 709.0 L 1040.0 766.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1084.3" y="724.5" width="95.39999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1132.0" y="737.5" font-size="11.5" fill="#3d4a5c" text-anchor="middle">字段异常报小峰</text>
+<path d="M 1040.0 814.0 L 1040.0 871.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M 1040.0 919.0 L 1040.0 943.0 L 660.0 943.0 L 660.0 967.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="848.1" y="939.0" width="46.599999999999994" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="871.4" y="952.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">交终检</text>
+<path d="M 660.0 967.0 L 660.0 983.0 L 1085.0 983.0 L 1040.0 919.0" fill="none" stroke="#C9832B" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arg)"/>
+<rect x="968.4" y="949" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1010" y="962" font-size="11.5" fill="#9A6B12" text-anchor="middle">否 · 退回</text>
+<path d="M 660.0 1033.0 L 660.0 1057.0 L 280.0 1057.0 L 280.0 1081.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="377.03999999999996" y="1036.0" width="83.19999999999999" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="418.64" y="1049.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">是 · 通过</text>
+<path d="M 407.5 1105 L 912.5 1105" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="642.8" y="1083.0" width="34.4" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="660.0" y="1096.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">批准</text>
+<path d="M 1040.0 1129.0 L 1230 1157 L 1420 1157 L 1420.0 1186.0" fill="none" stroke="#3d4a5c" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="1246.958127966182" y="1135.0" width="58.8" height="18" rx="4" fill="#ffffff" fill-opacity="0.94"/>
+<text x="1276.358127966182" y="1148.0" font-size="11.5" fill="#3d4a5c" text-anchor="middle">公示链接</text>
+<text x="90" y="1276" font-size="12" fill="#5d6b7d">图例：虚线 = 退回 / 缺料上报；终端用户只读，不进入协作链路</text>
+</svg></div>
+<p class="cap">12 个节点，4 条泳道。终端用户单独一条道且只读——这很重要，它提醒你：界面上出现的每个数字，来源都在 L2 的 Excel 里，老吴 无权改写。</p>
+<table><thead><tr><th>编号</th><th>泳道</th><th>动作</th><th>输入</th><th>输出</th><th>下一步</th></tr></thead><tbody>
+<tr><td class="code">N1</td><td class="lane">① 种子</td><td class="">提出实现需求：给其他用户看的交互页</td><td class="mut">业务目标</td><td class="mut">需求说明</td><td class="">B2</td></tr>
+<tr><td class="code">B2</td><td class="lane">② 小峰</td><td class="">派单五要素：对象 / 原型 + Token / 数据源 / 规范 / DoD</td><td class="mut">需求说明</td><td class="mut">开发派单</td><td class="">W4</td></tr>
+<tr><td class="code">S3</td><td class="lane">① 种子</td><td class="">上传输入五件套：原型 HTML、Excel、字段契约、结构文案、场景分类模板</td><td class="mut">定稿数据</td><td class="mut">沙箱 upload/</td><td class="">W4</td></tr>
+<tr><td class="code">W4</td><td class="lane">③ 老吴</td><td class="">验料：五要素与文件是否齐全</td><td class="mut">开发派单 + upload/</td><td class="mut">齐全 / 缺料清单</td><td class="">W5 / 回小峰</td></tr>
+<tr><td class="code">W5</td><td class="lane">③ 老吴</td><td class="">初始化工程 + 完整读原型（确认 7 模块无缺漏）</td><td class="mut">原型 HTML</td><td class="mut">工程骨架</td><td class="">W6</td></tr>
+<tr><td class="code">W6</td><td class="lane">③ 老吴</td><td class="">写转换脚本 xlsx→JSON（按字段契约，数值原样）</td><td class="mut">Excel + 契约</td><td class="mut">src/data/*.json</td><td class="">W7</td></tr>
+<tr><td class="code">W7</td><td class="lane">③ 老吴</td><td class="">搭组件 + utils 纯函数（权重读 weights.json）</td><td class="mut">JSON + Token</td><td class="mut">页面与计算逻辑</td><td class="">W8</td></tr>
+<tr><td class="code">W8</td><td class="lane">③ 老吴</td><td class="">自测：build + 探活 + 多视口 / 空态</td><td class="mut">工程</td><td class="mut">可交付版本</td><td class="">B9</td></tr>
+<tr><td class="code">B9</td><td class="lane">② 小峰</td><td class="">终检：对照 DoD + 产品规则核对</td><td class="mut">可交付版本</td><td class="mut">通过 or 退回</td><td class="">S10 / W8</td></tr>
+<tr><td class="code">S10</td><td class="lane">① 种子</td><td class="">批准交付 + 部署说明（本地 / 内网常驻）</td><td class="mut">终检通过件</td><td class="mut">批准</td><td class="">W11</td></tr>
+<tr><td class="code">W11</td><td class="lane">③ 老吴</td><td class="">交付 dist 静态产物（沙箱不常驻）</td><td class="mut">批准</td><td class="mut">dist + 说明</td><td class="">U12</td></tr>
+<tr><td class="code">U12</td><td class="lane">④ 终端用户</td><td class="">打开页面：选场景 → 看推荐 → 自查</td><td class="mut">公示链接</td><td class="mut">使用反馈</td><td class="">结束</td></tr>
+</tbody></table>
+
+<h2><span class="no">INTERFACE</span>三条链之间到底传什么</h2>
+<p>链路串不起来，八成是交接物没定义清楚。把下面这张表当成「接口卡」逐条落进三份指令里，图就不会再乱。</p>
+<table><thead><tr><th>交接物</th><th>方向</th><th>内容</th><th>为什么关键</th></tr></thead><tbody>
+<tr><td><b>FC-1 派单卡</b></td><td class="lane">小峰 → 刀刀</td><td>编号、分析对象、所用模板、深度要求</td><td class="mut">缺深度要求时，刀刀 会按默认全量输出，Token 成本翻倍</td></tr>
+<tr><td><b>品类锚定卡</b></td><td class="lane">刀刀 → 种子</td><td>候选品类 + 置信度、同类清单、代表产品</td><td class="mut">这是唯一强制打断用户的点，别在别处再加确认</td></tr>
+<tr><td><b>FC-3 报告 + 成果库记录</b></td><td class="lane">刀刀 → 小峰 → 种子</td><td>垂直模板报告、信源标签、版本行</td><td class="mut">L2 的召回全靠它，没有版本行就无法判断是否过期</td></tr>
+<tr><td><b>FC-4 报告 + Excel</b></td><td class="lane">刀刀 → 小峰 → 老吴</td><td>横向对比表、场景矩阵、按契约整理的数据表</td><td class="mut">L3 的唯一数据源；报告与 Excel 不一致，前端就会打脸</td></tr>
+<tr><td><b>输入五件套</b></td><td class="lane">种子 → 老吴</td><td>原型 HTML、Excel、字段契约 V1.0、结构文案、场景分类模板</td><td class="mut">缺一件老吴就得停工，规则要求先确认不硬做</td></tr>
+<tr><td><b>权重 weights.json</b></td><td class="lane">随 Excel 转换生成</td><td>画像系数 T/D/W、各维度权重</td><td class="mut">刀刀 校准权重只能改 Excel 重转，不能改代码</td></tr>
+<tr><td><b>dist + 部署说明</b></td><td class="lane">老吴 → 种子 → 终端用户</td><td>静态产物、部署步骤</td><td class="mut">沙箱不常驻，最终部署必须回本地 / 内网</td></tr>
+</tbody></table>
+
+<h2><span class="no">GAP</span>现在这套规则里，六处接不上</h2>
+<p>下面这些不是画得对不对的问题，是<b>规则文本本身没写清</b>——图只是把它暴露出来了。</p>
+<div class="card warn"><h3 style="margin-top:0">1. 数据交付没有责任人</h3><p style="margin:8px 0">刀刀 能力表 12 项全部是「分析类」（锚定、采集、验证、评估、推荐、改模板），没有「按字段契约产出结构化 Excel」这一项。但 老吴 的派单五要素里，数据源明确写着「刀刀产出的 Excel」。</br>结果：L2 结束时导出的 Excel，规则上没人负责。</p><p style="margin:8px 0"><b>建议：</b>在刀刀能力表加第 13 项「数据交付：按《字段契约》输出 xlsx（含场景矩阵页、权重页）」；或在 L2 落库步明确该动作由谁执行、由谁校验。</p></div>
+<div class="card warn"><h3 style="margin-top:0">2. 「召回」其实是「重读」</h3><p style="margin:8px 0">规则写「成果库召回同类产品，禁止实时搜索拼接」，但单产品报告是自然语言文本，不是结构化行。召回后仍要通读一遍才能填对比矩阵。</p><p style="margin:8px 0"><b>建议：</b>L1 结束时同时落一行结构化记录（同一套字段契约）。L2 直接读行，只对缺失字段回读原文。否则 L2 的工作量是 L1 的 N 倍。</p></div>
+<div class="card warn"><h3 style="margin-top:0">3. 契约校验没有卡点</h3><p style="margin:8px 0">小峰 的能力是调度与初筛（结构 / 信源 / 幻觉标注），不具备校验 Excel 是否符合字段契约的能力；老吴 才是能发现字段异常的人，但他发现时已经在写转换脚本了。</p><p style="margin:8px 0"><b>建议：</b>在 L3 的 W4「验料」这一步显式加上「字段契约符合性检查」，失败直接回小峰 并退回刀刀 重导，不进入编码。</p></div>
+<div class="card warn"><h3 style="margin-top:0">4. 场景分类模板是三处共用口径</h3><p style="margin:8px 0">L2 的分组、刀刀 的 12 子项、老吴 的前端展示，都依赖同一份场景分类模板。它现在没有版本号，也没有指定维护人。</p><p style="margin:8px 0"><b>建议：</b>给模板加版本号，随 Excel 一起传；前端页面底部展示所用模板版本（MethodNote 模块正好放）。</p></div>
+<div class="card warn"><h3 style="margin-top:0">5. 终端用户是断头路</h3><p style="margin:8px 0">L3 的第四方（终端用户）只能看，没有任何反馈回路。用户发现某个产品结论错了，这条信息回不到 E1 记录，也就进不了规则演化。</p><p style="margin:8px 0"><b>建议：</b>加一条虚线：U12 → E1（用户纠错记录）。不必做成完整流程，一个「报错」入口即可。</p></div>
+<div class="card warn"><h3 style="margin-top:0">6. L1 与 L2 的编号体系会打架</h3><p style="margin:8px 0">现在两边都用 N1/N3/S9 这套编号。同一个人同时看两张图时，会以为 N3 是同一个节点。</p><p style="margin:8px 0"><b>建议：</b>用 L1-01、L2-01 这样的前缀，或干脆只保留 FC 编号做锚点，其余按阶段命名（接入 / 取数 / 分析 / 质检 / 落库）。</p></div>
+
+<h2><span class="no">NEXT</span>建议的动作顺序</h2>
+<div class="card good">
+<ol>
+  <li><b>先定字段契约的产出方。</b>刀刀 能力表加第 13 项（数据交付），或明确 L2 落库步由谁出 Excel。这一条不定，L3 永远靠"临时凑"。</li>
+  <li><b>把 Excel 的两个页签写死：</b>场景矩阵页（12 子项 × N 产品）+ 权重页（T/D/W 系数与各维度权重）。老吴 的 weights.json 直接由权重页转出。</li>
+  <li><b>在 L3 加一道契约校验</b>（W4 验料），失败退回刀刀 重导，不进入编码。</li>
+  <li><b>给场景分类模板加版本号</b>，随 Excel 传，页面底部展示。</li>
+  <li><b>补一条用户纠错入口</b>（U12 → E1），让终端用户的反馈能回流到规则演化。</li>
+</ol>
+</div>
+
+<h2><span class="no">TODO</span>还需要你确认</h2>
+<div class="card warn">
+<ol>
+  <li><b>老吴是否每次都必经</b>：我按「要交付交互页才走 L3」画的。若每个任务都出页面，L3 应并入主流程而非支线。</li>
+  <li><b>L2 的 Excel 由谁导</b>：刀刀 手工整理，还是老吴 写脚本从报告反解？前者符合「数据真实性归刀刀」，后者会违反「老吴不改写数据」。</li>
+  <li><b>终端用户是否需要登录/权限</b>：纯静态 dist 是公开的；若要区分用户，L3 就要引入后端，链路会多一跳。</li>
+</ol>
+</div>
+
+<footer>三链路拆解 · 与《泳道图诊断与重构 V2》配套使用：V2 是一次任务的调度全景，本页把「刀刀执行」「老吴实现」两格分别展开成子链路。</footer>
+</div></body></html>
