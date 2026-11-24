@@ -83,12 +83,8 @@ python tools/verify_repo.py
 
 预期输出为 `PASS: repository checks passed.`；若发现本机绝对路径、凭据样式、私有 IP、缺失文件或损坏的相对链接，会以非零退出码结束。
 
-## 6. 未收录内容
 
-以下材料不是项目成果，明确排除：
 
-- 面试手册、目标公司 JD 与个人面试策略
-- WorkBuddy 本地记忆、剪贴板截图和流水线状态
 - `node_modules/`、临时切片、预览图与生成缓存
 - 未提供的 Vue3 工程源码、完整数据正本和真实用户反馈
 
