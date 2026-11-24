@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+tools/swimlane/out/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build and temporary artifacts
+dist/
+build/
+*.log
+*.tmp
