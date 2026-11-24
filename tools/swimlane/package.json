@@ -1,0 +1,13 @@
+{
+  "name": "multi-agent-swimlane-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generate SVG swimlane diagrams, HTML reports and PNG exports for the multi-agent research workflow.",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.35.5"
+  }
+}
